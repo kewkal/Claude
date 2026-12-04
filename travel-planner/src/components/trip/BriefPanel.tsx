@@ -78,7 +78,7 @@ export function BriefPanel({ trip, version, readOnly, onTrip }: { trip: TripReco
   }
 
   return (
-    <section className="space-y-3" aria-label="Before you go">
+    <section id="sec-brief" className="jump space-y-3" aria-label="Before you go">
       <div>
         <h2 className="section-title">Before you go</h2>
         <p className="text-sm text-muted">Things worth knowing that you didn&apos;t have to ask about. The checks come from this trip&apos;s own data and update when you edit.</p>

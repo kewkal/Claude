@@ -100,7 +100,7 @@ export function PriceCheckPanel({ trip, version, readOnly, onTrip, onFilled }: {
       .join(" + ");
 
   return (
-    <section id="real-prices" className="scroll-mt-28 space-y-3" aria-label="Real prices">
+    <section id="real-prices" className="jump space-y-3" aria-label="Real prices">
       <div>
         <h2 className="section-title">Real prices</h2>
         <p className="text-sm text-muted">Hotel prices across booking sites, ticket prices from Tripadvisor and official websites, and the places Reddit and Tripadvisor forums recommend for your trip styles.</p>

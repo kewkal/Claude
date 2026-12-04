@@ -380,7 +380,7 @@ export default function PlanPage() {
                 <input
                   id="budget"
                   className="input"
-                  type="number"
+                  type="number" inputMode="decimal"
                   min={100}
                   step={50}
                   value={input.budgetUsd}
