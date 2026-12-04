@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { RoutesPanel } from "@/components/RoutesPanel";
 import { api, ApiError } from "@/lib/client/api";
 import { loadSession, saveSession, useSettings } from "@/lib/client/useSettings";
 import { fmtDayShort, fmtTimestamp, fmtUsd } from "@/lib/format";
@@ -360,6 +361,8 @@ export default function FlightsPage() {
           )}
         </section>
       )}
+
+      {searched && legs.length > 0 && <RoutesPanel key={JSON.stringify(searched)} input={searched} />}
 
       <Sheet open={!!booking} onClose={() => setBooking(null)} title="Booking options">
         {booking?.loading && <CardSkeletons count={2} height="h-16" />}

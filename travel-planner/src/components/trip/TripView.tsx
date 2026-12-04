@@ -16,6 +16,7 @@ import { cheapestHotelOffer } from "@/lib/planner/budget";
 import { BudgetBar, CostTable } from "./CostTable";
 import { DayCard } from "./DayCard";
 import { FilledBanner, PriceCheckPanel, type FilledSummary } from "./PriceCheckPanel";
+import { FlightPicker } from "./FlightPicker";
 import { SavingsPanel } from "./SavingsPanel";
 
 export function TripView({
@@ -73,6 +74,12 @@ export function TripView({
     run(`regen:${date}`, async () => {
       if (!window.confirm(`Regenerate ${fmtDate(date)} for the ${VERSION_LABEL[vk]} version? This is one Claude call; other days stay as they are.`)) return;
       const r = await api<{ trip: TripRecord }>(`/api/trips/${trip.id}/regenerate-day`, { method: "POST", json: { version: vk, date } });
+      setTrip(r.trip);
+    });
+
+  const findRoutes = (hubs: string[]) =>
+    run("routes", async () => {
+      const r = await api<{ trip: TripRecord }>(`/api/trips/${trip.id}/routes`, { method: "POST", json: { hubs } });
       setTrip(r.trip);
     });
 
@@ -317,20 +324,26 @@ export function TripView({
             ) : (
               <p className="mt-2 text-sm text-muted">No flight with a price was found for these dates.</p>
             )}
-            {editing && ds.flights && ds.flights.options.length > 1 && (
-              <select className="input no-print mt-3" aria-label="Change flight" value={v.flightRef ?? ""} onChange={(e) => edit({ op: "set_flight", ref: e.target.value })}>
-                {ds.flights.options.map((o) => (
-                  <option key={o.ref} value={o.ref}>
-                    {fmtUsd(o.priceTotal)} · {o.airlines.join("+")} · {o.stops === 0 ? "nonstop" : `${o.stops} stop`} · {fmtDuration(o.totalDurationMin)}
-                  </option>
-                ))}
-              </select>
+            {f?.split && (
+              <p className="mt-2 rounded-lg bg-warn-soft px-2.5 py-1.5 text-xs text-warn">
+                ⚠ Changing tickets in {f.split.hub}. {f.split.warnings[0]}
+              </p>
             )}
             {ds.flights?.googleFlightsUrl && (
               <a href={ds.flights.googleFlightsUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs font-semibold text-accent">
                 Return flights & booking on Google Flights ↗
               </a>
             )}
+            <FlightPicker
+              ds={ds}
+              currentRef={v.flightRef}
+              versionLabel={VERSION_LABEL[vk]}
+              readOnly={readOnly}
+              busy={!!busy}
+              routesBusy={busy === "routes"}
+              onPick={(ref) => edit({ op: "set_flight", ref })}
+              onFindRoutes={findRoutes}
+            />
           </div>
 
           <div className="card overflow-hidden">

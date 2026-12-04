@@ -1,0 +1,64 @@
+{
+ "search_metadata": {
+  "id": "fixture-google_flights_return_IAH_EWR",
+  "status": "Success",
+  "google_flights_url": "https://www.google.com/travel/flights?fixture=EWR-IAH"
+ },
+ "best_flights": [
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Newark Liberty International Airport",
+      "id": "EWR",
+      "time": "2026-11-17 12:00"
+     },
+     "arrival_airport": {
+      "name": "George Bush Intercontinental Airport",
+      "id": "IAH",
+      "time": "2026-11-17 15:00"
+     },
+     "duration": 240,
+     "airline": "United",
+     "flight_number": "UA 101",
+     "travel_class": "Economy",
+     "extensions": [
+      "Average legroom (30 in)"
+     ]
+    }
+   ],
+   "total_duration": 240,
+   "price": 250,
+   "type": "Round trip",
+   "booking_token": "FIX_BK_POS1"
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Newark Liberty International Airport",
+      "id": "EWR",
+      "time": "2026-11-17 18:30"
+     },
+     "arrival_airport": {
+      "name": "George Bush Intercontinental Airport",
+      "id": "IAH",
+      "time": "2026-11-17 21:40"
+     },
+     "duration": 250,
+     "airline": "United",
+     "flight_number": "UA 103",
+     "travel_class": "Economy",
+     "extensions": [
+      "Average legroom (30 in)"
+     ]
+    }
+   ],
+   "total_duration": 250,
+   "price": 260,
+   "type": "Round trip",
+   "booking_token": "FIX_BK_POS2"
+  }
+ ],
+ "other_flights": []
+}

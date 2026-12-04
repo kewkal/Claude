@@ -59,6 +59,8 @@ export interface Dataset {
     fetchedAt: string;
     searchInput: FlightSearchInput;
     payingTravelers: number;
+    /** Last "find 2-ticket routes" run: which hubs were tried and what happened. */
+    routeSearch?: { hubsTried: { code: string; reason: string; found: boolean }[]; notes: string[]; searchesUsed: number; fetchedAt: string };
   } | null;
   hotels: { options: RefHotel[]; googleHotelsUrl: string | null; fetchedAt: string } | null;
   places: RefPlace[];

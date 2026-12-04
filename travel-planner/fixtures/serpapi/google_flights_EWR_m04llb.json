@@ -1,0 +1,65 @@
+{
+ "search_metadata": {
+  "id": "fixture-google_flights_EWR_m04llb",
+  "status": "Success",
+  "google_flights_url": "https://www.google.com/travel/flights?fixture=EWR-LIS"
+ },
+ "best_flights": [
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Newark Liberty International Airport",
+      "id": "EWR",
+      "time": "2026-11-12 19:00"
+     },
+     "arrival_airport": {
+      "name": "Humberto Delgado Airport",
+      "id": "LIS",
+      "time": "2026-11-13 07:00"
+     },
+     "duration": 420,
+     "airline": "TAP Air Portugal",
+     "flight_number": "TP 202",
+     "travel_class": "Economy",
+     "extensions": [
+      "Average legroom (30 in)"
+     ]
+    }
+   ],
+   "total_duration": 420,
+   "price": 640,
+   "type": "Round trip",
+   "departure_token": "FIX_LH_TP"
+  }
+ ],
+ "other_flights": [
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Newark Liberty International Airport",
+      "id": "EWR",
+      "time": "2026-11-12 15:00"
+     },
+     "arrival_airport": {
+      "name": "Humberto Delgado Airport",
+      "id": "LIS",
+      "time": "2026-11-13 03:00"
+     },
+     "duration": 480,
+     "airline": "United",
+     "flight_number": "UA 64",
+     "travel_class": "Economy",
+     "extensions": [
+      "Average legroom (30 in)"
+     ]
+    }
+   ],
+   "total_duration": 480,
+   "price": 820,
+   "type": "Round trip",
+   "departure_token": "FIX_LH_UA"
+  }
+ ]
+}

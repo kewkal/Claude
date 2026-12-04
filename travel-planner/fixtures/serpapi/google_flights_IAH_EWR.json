@@ -1,0 +1,65 @@
+{
+ "search_metadata": {
+  "id": "fixture-google_flights_IAH_EWR",
+  "status": "Success",
+  "google_flights_url": "https://www.google.com/travel/flights?fixture=IAH-EWR"
+ },
+ "best_flights": [
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "George Bush Intercontinental Airport",
+      "id": "IAH",
+      "time": "2026-11-12 06:00"
+     },
+     "arrival_airport": {
+      "name": "Newark Liberty International Airport",
+      "id": "EWR",
+      "time": "2026-11-12 10:30"
+     },
+     "duration": 210,
+     "airline": "United",
+     "flight_number": "UA 100",
+     "travel_class": "Economy",
+     "extensions": [
+      "Average legroom (30 in)"
+     ]
+    }
+   ],
+   "total_duration": 210,
+   "price": 360,
+   "type": "Round trip",
+   "departure_token": "FIX_POS_UA"
+  }
+ ],
+ "other_flights": [
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "George Bush Intercontinental Airport",
+      "id": "IAH",
+      "time": "2026-11-12 09:00"
+     },
+     "arrival_airport": {
+      "name": "Newark Liberty International Airport",
+      "id": "EWR",
+      "time": "2026-11-12 13:20"
+     },
+     "duration": 260,
+     "airline": "Spirit",
+     "flight_number": "NK 200",
+     "travel_class": "Economy",
+     "extensions": [
+      "Carry-on bag not included"
+     ]
+    }
+   ],
+   "total_duration": 260,
+   "price": 240,
+   "type": "Round trip",
+   "departure_token": "FIX_POS_NK"
+  }
+ ]
+}
