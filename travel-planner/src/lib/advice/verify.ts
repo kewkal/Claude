@@ -17,7 +17,14 @@ export function dayNumbers(text: string): number[] {
   for (const m of t.matchAll(/(\d{1,2})\s*(?:full\s+)?(?:days?|nights?)/g)) out.add(+m[1]);
   for (const m of t.matchAll(/\b(one|two|three|four|five|six|seven|eight|nine|ten|twelve|fourteen)\s+(?:full\s+)?(?:days?|nights?)/g)) out.add(WORDS[m[1]]);
   if (/\b(?:a|one)\s+week\b/.test(t)) out.add(7);
-  if (/\btwo\s+weeks\b|\b2\s+weeks\b/.test(t)) out.add(14);
+  for (const m of t.matchAll(/\b(\d|two|three|four)\s*(?:-|–|to|or)?\s*(\d|two|three|four)?\s*weeks\b/g)) {
+    for (const w of [m[1], m[2]]) {
+      if (!w) continue;
+      const n = /\d/.test(w) ? +w : WORDS[w];
+      if (n >= 1 && n <= 4) out.add(n * 7);
+    }
+  }
+  if (/\b(?:a|one)\s+month\b/.test(t)) out.add(30);
   return [...out].filter((n) => n >= 1 && n <= 30).sort((a, b) => a - b);
 }
 

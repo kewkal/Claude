@@ -50,7 +50,7 @@ export async function stayAdvice(destination: string): Promise<{ advice: StayAdv
   const key = `advice:stay:${dest.toLowerCase()}`;
   const db = getDb();
   const hit = await db.cacheGet(key);
-  if (hit && Date.parse(hit.expires_at) > Date.now()) return { advice: hit.response as StayAdvice | null, cached: true, searchesUsed: 0 };
+  if (hit && Date.parse(hit.expires_at) > Date.now()) return { advice: (hit.response as { advice: StayAdvice | null }).advice ?? null, cached: true, searchesUsed: 0 };
 
   const res = await search(stayQuery(dest));
   const sources = res ? buildSources([res.data], null, 10) : [];
@@ -58,7 +58,7 @@ export async function stayAdvice(destination: string): Promise<{ advice: StayAdv
   let advice: StayAdvice | null = null;
   if (sources.length) {
     const { data } = await claudeJson<{ stay: RawStay | null }>({
-      system: `You read search results about how long to spend in a destination. Use ONLY these results; no outside knowledge. Report the range most travelers recommend for ${dest} itself (ignore numbers about other places or whole-country trips). Both ends of the range must be numbers a cited source states. If the results don't say, return null.\n\nSOURCES\n${list(sources)}`,
+      system: `You read search results about how long to spend in a destination. Use ONLY these results; no outside knowledge. Report the range most travelers recommend for a trip to ${dest} as the user typed it (a city, an island, or a whole country); ignore numbers that are about a different place or only one part of it. Both ends of the range must be numbers a cited source states. If the results don't say, return null.\n\nSOURCES\n${list(sources)}`,
       user: `How many days do travelers recommend for ${dest}?`,
       schema: STAY_SCHEMA,
       note: `stay-advice:${dest}`,
@@ -67,7 +67,12 @@ export async function stayAdvice(destination: string): Promise<{ advice: StayAdv
     });
     advice = validateStay(data.stay, sources, dest, fetchedAt);
   }
-  await db.cachePut({ key, engine: "advice", params: { destination: dest }, response: advice, fetched_at: fetchedAt, expires_at: new Date(Date.now() + TTL_30_DAYS * 1000).toISOString() });
+  // The cache column can't hold null, so the answer is wrapped. "No clear answer" is only remembered for a day.
+  // Saving is best-effort: a cache problem must never hide the answer.
+  const ttlMs = (advice ? TTL_30_DAYS : 24 * 60 * 60) * 1000;
+  await db
+    .cachePut({ key, engine: "advice", params: { destination: dest }, response: { advice }, fetched_at: fetchedAt, expires_at: new Date(Date.now() + ttlMs).toISOString() })
+    .catch((e) => console.error("[advice] couldn't cache stay advice", e));
   return { advice, cached: false, searchesUsed: res && !res.cached ? 1 : 0 };
 }
 
