@@ -3,6 +3,7 @@ import type { Cabin, FlightOption, FlightSearchInput, PriceInsights, Travelers }
 import type { LatLng, TravelEstimate } from "@/lib/geo";
 import type { HotelOption } from "@/lib/hotels/types";
 import type { PlaceCategory, PlaceItem } from "@/lib/places/types";
+import type { TripBrief } from "@/lib/advice/types";
 import type { PriceCheck } from "@/lib/prices/types";
 import type { SavingsTips } from "@/lib/savings/types";
 import type { DayWeather } from "@/lib/weather-shared";
@@ -73,6 +74,8 @@ export interface Dataset {
   userPrices?: Record<string, number>;
   /** "Get real prices" results: hotel prices by booking site, found activity prices, community picks. */
   priceCheck?: PriceCheck;
+  /** "Fill in the blanks": trip length, airport transfers, where to stay, entry rules. */
+  brief?: TripBrief;
 }
 
 export type CostBasis = "sourced" | "estimate" | "calculated" | "entered";

@@ -23,6 +23,8 @@ export function fixtureName(engine: string, params: SerpParams): string {
   if (engine === "google_hotels" && params.property_token) return "google_hotels_property";
   if (engine === "tripadvisor_place") return `tripadvisor_place_${params.place_id}`;
   if (engine === "google" && /things to do|must do/i.test(String(params.q ?? ""))) return "google_activities";
+  if (engine === "google" && /how many days/i.test(String(params.q ?? ""))) return "google_stay";
+  if (engine === "google" && /airport to city|where to stay/i.test(String(params.q ?? ""))) return "google_brief";
   if (engine === "tripadvisor") return params.ssrc === "r" ? "tripadvisor_food" : "tripadvisor";
   return engine;
 }
