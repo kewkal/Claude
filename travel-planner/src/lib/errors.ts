@@ -11,6 +11,7 @@ export type ErrorCode =
   | "CLAUDE_BUDGET_CONFIRM"
   | "CLAUDE_ERROR"
   | "UPSTREAM_ERROR"
+  | "NO_FLIGHTS"
   | "DB_NOT_CONFIGURED"
   | "DB_ERROR";
 
@@ -27,6 +28,7 @@ const STATUS: Record<ErrorCode, number> = {
   CLAUDE_BUDGET_CONFIRM: 409,
   CLAUDE_ERROR: 502,
   UPSTREAM_ERROR: 502,
+  NO_FLIGHTS: 422,
   DB_NOT_CONFIGURED: 500,
   DB_ERROR: 502,
 };

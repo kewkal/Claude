@@ -1,7 +1,9 @@
 import "server-only";
 import { airportsForCity, withNearbyAirports } from "@/lib/airports";
 import { AppError, badInput } from "@/lib/errors";
-import { buildFlightParams, flexSearch, resolvePlace, searchFlights } from "@/lib/flights/service";
+import { buildFlightParams, flexSearch, placeAirports, resolvePlace, searchFlights } from "@/lib/flights/service";
+import type { FlightSearchResult } from "@/lib/flights/types";
+import { fmtDate } from "@/lib/format";
 import { valueScore } from "@/lib/flights/sort";
 import type { FlightSearchInput } from "@/lib/flights/types";
 import { addDays, daysBetween } from "@/lib/format";
@@ -191,7 +193,46 @@ const rethrowQuota = (e: unknown) => {
   if ((e as { code?: string }).code?.startsWith("SERPAPI_QUOTA")) throw e;
 };
 
-/** Fetch everything a plan needs for one destination. Each source fails independently (errors recorded). */
+const hasPriced = (r: FlightSearchResult | null) => !!r?.options.some((o) => o.priceTotal !== null);
+
+/**
+ * Flights come first: no flights, no plan. If the place itself has none (an island or region with
+ * no airport), retry once with the nearest airports. Throws NO_FLIGHTS when nothing is bookable.
+ */
+export async function requireFlights(input: PlanInput, destination: string, startDate: string, endDate: string): Promise<{ result: FlightSearchResult; searchInput: FlightSearchInput; note?: string }> {
+  const first = flightInput(input, destination, startDate, endDate);
+  let failure: string | null = null;
+  const attempt = async (fi: FlightSearchInput) => {
+    try {
+      return await searchFlights(fi);
+    } catch (e) {
+      rethrowQuota(e);
+      failure = (e as Error).message;
+      return null;
+    }
+  };
+  const r1 = await attempt(first);
+  if (hasPriced(r1)) return { result: r1!, searchInput: first };
+
+  const codes = await placeAirports(destination).catch(() => [] as string[]);
+  const typed = destination.trim().toUpperCase().replace(/\s*,\s*/g, ",");
+  if (codes.length && codes.join(",") !== typed) {
+    const second = { ...first, destination: codes.join(",") };
+    const r2 = await attempt(second);
+    if (hasPriced(r2)) {
+      return { result: r2!, searchInput: second, note: `Flights: nothing flies to "${destination}" itself, so these go to the nearest airport${codes.length > 1 ? "s" : ""} (${codes.join(", ")}).` };
+    }
+  }
+
+  const where = `${input.origin.trim()}${input.nearbyOrigin !== false ? " or nearby airports" : ""}`;
+  const tried = codes.length ? ` (also tried ${codes.join(", ")})` : "";
+  throw new AppError(
+    "NO_FLIGHTS",
+    `No flights were found from ${where} to ${destination}${tried} for ${fmtDate(startDate)} – ${fmtDate(endDate)}, so no plan was built.${failure ? ` Flight search said: ${failure}` : ""}`,
+  );
+}
+
+/** Fetch everything a plan needs for one destination. Flights are required; the other sources fail independently (errors recorded). */
 export async function buildDataset(
   input: PlanInput,
   destination: string,
@@ -204,12 +245,12 @@ export async function buildDataset(
   const errors: string[] = [];
   const cats = categoriesFor(input.styles, opts.saver);
 
-  const [flightRes, hotelRes, ...placeRes] = await Promise.all([
-    searchFlights(flightInput(input, destination, startDate, endDate)).catch((e) => {
-      rethrowQuota(e);
-      errors.push(`Flights: ${(e as Error).message}`);
-      return null;
-    }),
+  // Flights first: if nothing is bookable we stop here, before spending searches on hotels and places.
+  const flights = await requireFlights(input, destination, startDate, endDate);
+  if (flights.note) errors.push(flights.note);
+  const flightRes: FlightSearchResult | null = flights.result;
+
+  const [hotelRes, ...placeRes] = await Promise.all([
     searchHotels(hotelInput(input, destination, startDate, endDate)).catch((e) => {
       rethrowQuota(e);
       errors.push(`Hotels: ${(e as Error).message}`);
@@ -274,7 +315,7 @@ export async function buildDataset(
           priceInsights: flightRes.priceInsights,
           googleFlightsUrl: flightRes.googleFlightsUrl,
           fetchedAt: flightRes.fetchedAt,
-          searchInput: flightInput(input, destination, startDate, endDate),
+          searchInput: flights.searchInput,
           payingTravelers: flightRes.travelersPaying,
         }
       : null,
