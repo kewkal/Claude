@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { STYLE_META } from "@/lib/planner/styles";
+import { StayHint } from "@/components/StayHint";
+import { addDays, daysBetween } from "@/lib/format";
 import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/client/api";
 import { loadSession, saveSession, useSettings } from "@/lib/client/useSettings";
@@ -274,6 +276,16 @@ export default function PlanPage() {
                 { value: "fixed", label: "Fixed dates" },
                 { value: "flexible", label: "Flexible window" },
               ]}
+            />
+            <StayHint
+              destination={input.destinations[0] ?? ""}
+              currentDays={input.dateMode === "flexible" ? (input.days ?? null) : input.startDate && input.endDate && input.endDate >= input.startDate ? daysBetween(input.startDate, input.endDate) + 1 : null}
+              onUse={(n) => {
+                const days = Math.max(2, Math.min(21, n));
+                if (input.dateMode === "flexible") setInput({ ...input, days });
+                else if (input.startDate) setInput({ ...input, endDate: addDays(input.startDate, days - 1), days });
+                else setInput({ ...input, dateMode: "flexible", days });
+              }}
             />
             {input.dateMode === "fixed" ? (
               <div className="grid grid-cols-2 gap-2">

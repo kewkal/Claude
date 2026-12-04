@@ -17,6 +17,7 @@ import { BudgetBar, CostTable } from "./CostTable";
 import { DayCard } from "./DayCard";
 import { FilledBanner, PriceCheckPanel, type FilledSummary } from "./PriceCheckPanel";
 import { FlightPicker } from "./FlightPicker";
+import { BriefPanel } from "./BriefPanel";
 import { SavingsPanel } from "./SavingsPanel";
 
 export function TripView({
@@ -417,6 +418,8 @@ export function TripView({
           </div>
         </div>
       </section>
+
+      <BriefPanel trip={trip} version={vk} readOnly={readOnly} onTrip={setTrip} />
 
       <section className="space-y-3">
         <div className="flex items-end justify-between">
