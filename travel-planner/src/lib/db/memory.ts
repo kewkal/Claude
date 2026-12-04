@@ -16,6 +16,10 @@ export function createMemoryDb(): Db {
       return clone(cache.get(key) ?? null);
     },
     async cachePut(row) {
+      // Same rule as the real table (response and params are NOT NULL), so tests catch it.
+      if (row.response === null || row.response === undefined || row.params === null || row.params === undefined) {
+        throw new Error("api_cache: null value in a NOT NULL column");
+      }
       cache.set(row.key, clone(row));
     },
     async logUsage(row) {
