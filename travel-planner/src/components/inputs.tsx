@@ -115,6 +115,9 @@ export function AirportInput({
         list="us-airports"
         autoComplete="off"
         autoCapitalize="characters"
+        autoCorrect="off"
+        spellCheck={false}
+        enterKeyHint="next"
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}

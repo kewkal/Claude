@@ -206,6 +206,84 @@ main h1.text-2xl {
   }
 }
 
+/* ---------- iPhone polish ---------- */
+/* No double-tap zoom delay on anything tappable. */
+a,
+button,
+summary,
+label,
+input,
+select {
+  touch-action: manipulation;
+}
+button,
+summary,
+nav a {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* iOS date/time fields have a built-in minimum width that pushes them out of two-column layouts. */
+input[type="date"].input,
+input[type="time"].input {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+}
+.grid > * {
+  min-width: 0;
+}
+select.input {
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 1.1rem) 50%, calc(100% - 0.8rem) 50%;
+  background-size: 0.3rem 0.3rem;
+  background-repeat: no-repeat;
+  padding-right: 2rem;
+}
+/* Sections you can jump to clear the sticky header, plan switcher and jump bar. */
+.jump {
+  scroll-margin-top: 11rem;
+}
+/* Tappable chips and small text links get a finger-sized hit area without changing the layout. */
+a.chip,
+button.chip {
+  min-height: 2rem;
+}
+@media (pointer: coarse) {
+  button.text-xs,
+  a.text-xs,
+  button.text-sm:not(.btn),
+  a.text-sm:not(.btn),
+  main a.text-accent:not(.btn):not(.chip),
+  .tap,
+  summary {
+    position: relative;
+  }
+  button.text-xs::after,
+  a.text-xs::after,
+  button.text-sm:not(.btn)::after,
+  a.text-sm:not(.btn)::after,
+  main a.text-accent:not(.btn):not(.chip)::after,
+  .tap::after {
+    content: "";
+    position: absolute;
+    inset: -0.6rem -0.35rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}
+
 .scroll-x {
   overflow-x: auto;
   scrollbar-width: none;

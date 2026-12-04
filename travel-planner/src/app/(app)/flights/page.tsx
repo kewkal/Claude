@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { RoutesPanel } from "@/components/RoutesPanel";
+import { FlightGroupHeader, FlightTopPicks } from "@/components/FlightTopPicks";
+import { organizeFlights } from "@/lib/flights/organize";
 import { api, ApiError } from "@/lib/client/api";
 import { loadSession, saveSession, useSettings } from "@/lib/client/useSettings";
 import { fmtDayShort, fmtTimestamp, fmtUsd } from "@/lib/format";
@@ -61,6 +63,14 @@ export default function FlightsPage() {
     if (!current) return [];
     return sortFlights(filterFlights(current.result.options, filters), sort, settings.valueOfTimeUsdPerHour);
   }, [current, filters, sort, settings.valueOfTimeUsdPerHour]);
+
+  const organized = useMemo(() => organizeFlights(visible, sort, settings.valueOfTimeUsdPerHour), [visible, sort, settings.valueOfTimeUsdPerHour]);
+  const [highlightId, setHighlightId] = useState<string | null>(null);
+  function jumpTo(o: FlightOption) {
+    document.getElementById(`flight-${o.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setHighlightId(o.id);
+    window.setTimeout(() => setHighlightId((id) => (id === o.id ? null : id)), 1800);
+  }
 
   const totalLegs = searched?.tripType === "round_trip" ? 2 : searched?.tripType === "multi_city" ? searched.legs?.length ?? 1 : 1;
 
@@ -341,16 +351,24 @@ export default function FlightsPage() {
               <p className="text-sm text-muted">
                 {visible.length} of {current.result.options.length} options
               </p>
-              {visible.map((o) => (
-                <FlightCard
-                  key={o.id}
-                  o={o}
-                  homeOrigin={searched?.tripType !== "multi_city" ? searched?.origin : undefined}
-                  paying={current.result.travelersPaying}
-                  onSelect={!isLastLeg && o.departureToken ? () => chooseLeg(o) : undefined}
-                  selectLabel={totalLegs === 2 ? "Select & see returns (1 search)" : "Select & see next leg (1 search)"}
-                  onBook={o.bookingToken ? () => openBooking(o) : undefined}
-                />
+              <FlightTopPicks picks={organized.picks} onPick={jumpTo} />
+              {organized.groups.map((g) => (
+                <div key={g.id} className="space-y-3">
+                  <FlightGroupHeader label={g.label} count={g.options.length} fromPrice={g.fromPrice} fastestMin={g.fastestMin} />
+                  {g.options.map((o) => (
+                    <FlightCard
+                      key={o.id}
+                      o={o}
+                      badges={organized.badges.get(o.id)}
+                      highlight={highlightId === o.id}
+                      homeOrigin={searched?.tripType !== "multi_city" ? searched?.origin : undefined}
+                      paying={current.result.travelersPaying}
+                      onSelect={!isLastLeg && o.departureToken ? () => chooseLeg(o) : undefined}
+                      selectLabel={totalLegs === 2 ? "Select & see returns (1 search)" : "Select & see next leg (1 search)"}
+                      onBook={o.bookingToken ? () => openBooking(o) : undefined}
+                    />
+                  ))}
+                </div>
               ))}
             </>
           )}
@@ -455,13 +473,13 @@ function FiltersPanel({ filters, onChange }: { filters: FlightFilters; onChange:
           <label className="label" htmlFor="maxp">
             Max total price ($)
           </label>
-          <input id="maxp" className="input" type="number" min={0} value={f.maxPriceTotal ?? ""} onChange={(e) => onChange({ ...f, maxPriceTotal: e.target.value ? Number(e.target.value) : null })} />
+          <input id="maxp" className="input" type="number" inputMode="decimal" min={0} value={f.maxPriceTotal ?? ""} onChange={(e) => onChange({ ...f, maxPriceTotal: e.target.value ? Number(e.target.value) : null })} />
         </div>
         <div>
           <label className="label" htmlFor="maxl">
             Max layover (hrs)
           </label>
-          <input id="maxl" className="input" type="number" min={0} step={0.5} value={f.maxLayoverMin !== null ? f.maxLayoverMin / 60 : ""} onChange={(e) => onChange({ ...f, maxLayoverMin: e.target.value ? Number(e.target.value) * 60 : null })} />
+          <input id="maxl" className="input" type="number" inputMode="decimal" min={0} step={0.5} value={f.maxLayoverMin !== null ? f.maxLayoverMin / 60 : ""} onChange={(e) => onChange({ ...f, maxLayoverMin: e.target.value ? Number(e.target.value) * 60 : null })} />
         </div>
       </div>
       <HourRange label="Departure time" value={f.departWindow} onChange={(v) => onChange({ ...f, departWindow: v })} />

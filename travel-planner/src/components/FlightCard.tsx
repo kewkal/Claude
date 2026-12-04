@@ -1,5 +1,6 @@
 "use client";
 
+import { BADGE_LABEL, type FlightBadge } from "@/lib/flights/organize";
 import type { FlightOption, PriceInsights } from "@/lib/flights/types";
 import { fmtDuration, fmtTime, fmtUsd } from "@/lib/format";
 import { airportLabel, milesFrom } from "@/lib/airports";
@@ -36,6 +37,8 @@ export function FlightCard({
   onBook,
   compact = false,
   homeOrigin,
+  badges = [],
+  highlight = false,
 }: {
   o: FlightOption;
   paying: number;
@@ -45,6 +48,10 @@ export function FlightCard({
   compact?: boolean;
   /** What the user typed as origin; flights leaving from another (nearby) airport get a label. */
   homeOrigin?: string;
+  /** "Cheapest" / "Fastest" / "Best value" among the flights shown. */
+  badges?: FlightBadge[];
+  /** Briefly ringed after jumping to it from the top picks. */
+  highlight?: boolean;
 }) {
   const first = o.segments[0];
   const last = o.segments[o.segments.length - 1];
@@ -55,10 +62,15 @@ export function FlightCard({
   const nearbyMiles = nearbyFrom ? milesFrom(home[0], nearbyFrom) : null;
 
   return (
-    <article className="card p-4">
+    <article id={`flight-${o.id}`} className={`card scroll-mt-36 p-4 transition-shadow ${highlight ? "ring-2 ring-accent" : ""}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
+            {badges.map((b) => (
+              <Badge key={b} tone="ok">
+                {BADGE_LABEL[b]}
+              </Badge>
+            ))}
             {nearbyFrom && (
               <Badge tone="accent" title={airportLabel(nearbyFrom) ?? undefined}>
                 📍 From {nearbyFrom}

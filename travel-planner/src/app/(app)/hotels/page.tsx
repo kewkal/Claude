@@ -154,13 +154,13 @@ export default function HotelsPage() {
                 <label className="label" htmlFor="minp">
                   Min $/night
                 </label>
-                <input id="minp" className="input" type="number" min={0} value={input.minPrice ?? ""} onChange={(e) => setInput({ ...input, minPrice: e.target.value ? Number(e.target.value) : undefined })} />
+                <input id="minp" className="input" type="number" inputMode="decimal" min={0} value={input.minPrice ?? ""} onChange={(e) => setInput({ ...input, minPrice: e.target.value ? Number(e.target.value) : undefined })} />
               </div>
               <div>
                 <label className="label" htmlFor="maxp">
                   Max $/night
                 </label>
-                <input id="maxp" className="input" type="number" min={0} value={input.maxPrice ?? ""} onChange={(e) => setInput({ ...input, maxPrice: e.target.value ? Number(e.target.value) : undefined })} />
+                <input id="maxp" className="input" type="number" inputMode="decimal" min={0} value={input.maxPrice ?? ""} onChange={(e) => setInput({ ...input, maxPrice: e.target.value ? Number(e.target.value) : undefined })} />
               </div>
             </div>
             <fieldset>
@@ -262,7 +262,7 @@ export default function HotelsPage() {
                   <label className="label" htmlFor="cfp">
                     Max $/night
                   </label>
-                  <input id="cfp" className="input" type="number" value={cf.maxNightly ?? ""} onChange={(e) => setCf({ ...cf, maxNightly: e.target.value ? Number(e.target.value) : null })} />
+                  <input id="cfp" className="input" type="number" inputMode="decimal" value={cf.maxNightly ?? ""} onChange={(e) => setCf({ ...cf, maxNightly: e.target.value ? Number(e.target.value) : null })} />
                 </div>
               </div>
               {allAmenities.length > 0 && (

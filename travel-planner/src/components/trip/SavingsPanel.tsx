@@ -37,7 +37,7 @@ export function SavingsPanel({ trip, version, readOnly, onTrip }: { trip: TripRe
   }
 
   return (
-    <section className="space-y-3" aria-label="Ways to save">
+    <section id="sec-save" className="jump space-y-3" aria-label="Ways to save">
       <div>
         <h2 className="section-title">Ways to save</h2>
         <p className="text-sm text-muted">From your trip&apos;s own prices, plus tips from Reddit, travel forums, blogs, and YouTube, checked against each other.</p>

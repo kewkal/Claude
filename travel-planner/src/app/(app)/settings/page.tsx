@@ -217,15 +217,15 @@ function SettingsForm({ settings, onSave, saving }: { settings: AppSettings; onS
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="vt">Verified badge: min reviews (any one source)</label>
-          <input id="vt" className="input" type="number" min={0} value={s.verifiedReviewThreshold} onChange={(e) => setS({ ...s, verifiedReviewThreshold: n(e.target.value) })} />
+          <input id="vt" className="input" type="number" inputMode="decimal" min={0} value={s.verifiedReviewThreshold} onChange={(e) => setS({ ...s, verifiedReviewThreshold: n(e.target.value) })} />
         </div>
         <div>
           <label className="label" htmlFor="vot">Value of your time ($/hour)</label>
-          <input id="vot" className="input" type="number" min={0} value={s.valueOfTimeUsdPerHour} onChange={(e) => setS({ ...s, valueOfTimeUsdPerHour: n(e.target.value) })} />
+          <input id="vot" className="input" type="number" inputMode="decimal" min={0} value={s.valueOfTimeUsdPerHour} onChange={(e) => setS({ ...s, valueOfTimeUsdPerHour: n(e.target.value) })} />
         </div>
         <div>
           <label className="label" htmlFor="lt">Local transport estimate ($/day, whole group)</label>
-          <input id="lt" className="input" type="number" min={0} value={s.localTransportUsdPerDay} onChange={(e) => setS({ ...s, localTransportUsdPerDay: n(e.target.value) })} />
+          <input id="lt" className="input" type="number" inputMode="decimal" min={0} value={s.localTransportUsdPerDay} onChange={(e) => setS({ ...s, localTransportUsdPerDay: n(e.target.value) })} />
         </div>
         <div>
           <AirportSuggestions />
@@ -251,7 +251,7 @@ function SettingsForm({ settings, onSave, saving }: { settings: AppSettings; onS
               <input
                 aria-label={`${"$".repeat(lvl)} meal estimate`}
                 className="input text-center"
-                type="number"
+                type="number" inputMode="decimal"
                 min={0}
                 value={s.mealCostByPriceLevel[lvl]}
                 onChange={(e) => setS({ ...s, mealCostByPriceLevel: { ...s.mealCostByPriceLevel, [lvl]: n(e.target.value) } })}

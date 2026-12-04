@@ -22,7 +22,7 @@ export function AppShell({ children, fixtureMode = false }: { children: ReactNod
   const pathname = usePathname();
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col">
-      <header className="no-print sticky top-0 z-40 flex items-center justify-between border-b border-border/70 bg-bg/75 px-4 py-2.5 backdrop-blur-xl backdrop-saturate-150">
+      <header className="no-print sticky top-0 z-40 flex items-center justify-between border-b border-border/70 bg-bg/75 py-2.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-xl backdrop-saturate-150">
         <Link href="/" className="flex items-center gap-2 text-lg font-extrabold tracking-tight" aria-label="Roamio home">
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent text-accent-contrast shadow-sm" aria-hidden>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
@@ -49,7 +49,7 @@ export function AppShell({ children, fixtureMode = false }: { children: ReactNod
         </p>
       )}
       <UsageBanner />
-      <main className="flex-1 px-4 pb-28 pt-5">{children}</main>
+      <main className="flex-1 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-5">{children}</main>
       <nav
         aria-label="Primary"
         className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-surface/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150"

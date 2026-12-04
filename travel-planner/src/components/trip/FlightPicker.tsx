@@ -1,21 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { FlightGroupHeader, FlightTopPicks } from "@/components/FlightTopPicks";
+import { Segmented } from "@/components/ui";
+import { useSettings } from "@/lib/client/useSettings";
+import { BADGE_LABEL, organizeFlights, type FlightBadge } from "@/lib/flights/organize";
+import type { FlightSort } from "@/lib/flights/sort";
 import { fmtDuration, fmtTime, fmtTimestamp, fmtUsd } from "@/lib/format";
 import type { Dataset, RefFlight } from "@/lib/planner/types";
-
-const GROUPS: { id: string; label: string; test: (f: RefFlight) => boolean }[] = [
-  { id: "nonstop", label: "Nonstop", test: (f) => !f.split && f.stops === 0 },
-  { id: "one", label: "1 stop", test: (f) => !f.split && f.stops === 1 },
-  { id: "more", label: "2+ stops", test: (f) => !f.split && f.stops >= 2 },
-  { id: "split", label: "2-ticket routes via a hub", test: (f) => !!f.split },
-];
 
 function dayDiff(a: string, b: string): number {
   return Math.round((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / 86_400_000);
 }
 
-function Row({ f, current, currentPrice, readOnly, busy, onPick }: { f: RefFlight; current: boolean; currentPrice: number | null; readOnly: boolean; busy: boolean; onPick: () => void }) {
+function Row({ f, current, currentPrice, readOnly, busy, badges, onPick }: { f: RefFlight; current: boolean; currentPrice: number | null; readOnly: boolean; busy: boolean; badges: FlightBadge[]; onPick: () => void }) {
   const first = f.segments[0];
   const last = f.segments[f.segments.length - 1];
   const plus = dayDiff(first.from.time, last.to.time);
@@ -24,6 +22,15 @@ function Row({ f, current, currentPrice, readOnly, busy, onPick }: { f: RefFligh
     <li className={`rounded-xl px-3 py-2.5 ${current ? "bg-accent-soft" : "bg-surface-2"}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
+          {badges.length > 0 && (
+            <p className="mb-1 flex flex-wrap gap-1">
+              {badges.map((b) => (
+                <span key={b} className="chip bg-ok-soft text-ok">
+                  {BADGE_LABEL[b]}
+                </span>
+              ))}
+            </p>
+          )}
           <p className="text-sm font-semibold leading-snug">{f.airlines.join(" + ")}</p>
           <p className="text-sm tabular-nums">
             {fmtTime(first.from.time)} {first.from.code} → {fmtTime(last.to.time)} {last.to.code}
@@ -103,10 +110,13 @@ export function FlightPicker({
 }) {
   const [open, setOpen] = useState(false);
   const [via, setVia] = useState("");
-  const opts = ds.flights?.options ?? [];
+  const [sort, setSort] = useState<FlightSort>("cheapest");
+  const settings = useSettings();
+  const opts = useMemo(() => ds.flights?.options ?? [], [ds.flights]);
+  const organized = useMemo(() => organizeFlights(opts, sort, settings.valueOfTimeUsdPerHour), [opts, sort, settings.valueOfTimeUsdPerHour]);
   if (!opts.length) return null;
   const current = opts.find((o) => o.ref === currentRef) ?? null;
-  const cheapestNonstop = opts.filter((o) => o.stops === 0 && !o.split && o.priceTotal !== null).sort((a, b) => a.priceTotal! - b.priceTotal!)[0];
+  const cheapestNonstop = organized.picks.nonstop;
   const rs = ds.flights?.routeSearch;
 
   return (
@@ -121,26 +131,28 @@ export function FlightPicker({
       {open && (
         <div className="mt-3 space-y-4">
           <p className="text-xs text-muted">Changes the flight for the {versionLabel} plan only. Hotel and activities stay as they are; the budget updates.</p>
-          {GROUPS.map((g) => {
-            const list = opts.filter(g.test).sort((a, b) => (a.priceTotal ?? Infinity) - (b.priceTotal ?? Infinity));
-            if (!list.length) {
-              return g.id === "nonstop" ? (
-                <p key={g.id} className="text-sm text-muted">
-                  <span className="font-semibold text-text">Nonstop:</span> none found for these dates and airports.
-                </p>
-              ) : null;
-            }
-            return (
-              <div key={g.id}>
-                <p className="eyebrow mb-1.5">{g.label}</p>
-                <ul className="space-y-2">
-                  {list.map((f) => (
-                    <Row key={f.ref} f={f} current={f.ref === currentRef} currentPrice={current?.priceTotal ?? null} readOnly={readOnly} busy={busy} onPick={() => onPick(f.ref)} />
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
+          <FlightTopPicks picks={organized.picks} currentId={current?.id} onPick={(o) => !readOnly && !busy && o.ref !== currentRef && onPick(o.ref)} />
+          {!readOnly && <p className="-mt-2 text-center text-xs text-muted">Tap a pick to use it, or choose from the full list below.</p>}
+          <Segmented<FlightSort>
+            ariaLabel="Sort flights"
+            value={sort}
+            onChange={setSort}
+            options={[
+              { value: "cheapest", label: "Cheapest" },
+              { value: "fastest", label: "Fastest" },
+              { value: "value", label: "Best value" },
+            ]}
+          />
+          {organized.groups.map((g) => (
+            <div key={g.id}>
+              <FlightGroupHeader label={g.label} count={g.options.length} fromPrice={g.fromPrice} fastestMin={g.fastestMin} />
+              <ul className="mt-1.5 space-y-2">
+                {g.options.map((f) => (
+                  <Row key={f.ref} f={f} current={f.ref === currentRef} currentPrice={current?.priceTotal ?? null} readOnly={readOnly} busy={busy} badges={organized.badges.get(f.id) ?? []} onPick={() => onPick(f.ref)} />
+                ))}
+              </ul>
+            </div>
+          ))}
 
           {!readOnly && (
             <div className="rounded-xl bg-surface-2 p-3">

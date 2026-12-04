@@ -18,6 +18,7 @@ import { DayCard } from "./DayCard";
 import { FilledBanner, PriceCheckPanel, type FilledSummary } from "./PriceCheckPanel";
 import { FlightPicker } from "./FlightPicker";
 import { BriefPanel } from "./BriefPanel";
+import { TripSectionNav } from "./TripSectionNav";
 import { SavingsPanel } from "./SavingsPanel";
 
 export function TripView({
@@ -246,6 +247,16 @@ export function TripView({
               );
             })}
           </div>
+          <TripSectionNav
+            sections={[
+              { id: "sec-travel", label: "✈️ Flight & stay" },
+              { id: "sec-brief", label: "🧭 Before you go" },
+              { id: "sec-days", label: "🗓 Days" },
+              { id: "real-prices", label: "💲 Prices" },
+              { id: "sec-save", label: "💡 Save" },
+              { id: "sec-budget", label: "📊 Budget" },
+            ]}
+          />
         </div>
       )}
       {printMode && <h2 className="section-title">{VERSION_LABEL[vk]} version</h2>}
@@ -273,7 +284,7 @@ export function TripView({
       {v.summary && <AiText>{v.summary}</AiText>}
 
       {/* At a glance */}
-      <section className="space-y-2">
+      <section id="sec-travel" className="jump space-y-2">
         <h2 className="section-title">Getting there & staying</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="card p-4">
@@ -421,7 +432,7 @@ export function TripView({
 
       <BriefPanel trip={trip} version={vk} readOnly={readOnly} onTrip={setTrip} />
 
-      <section className="space-y-3">
+      <section id="sec-days" className="jump space-y-3">
         <div className="flex items-end justify-between">
           <h2 className="section-title">Day by day</h2>
           <span className="text-xs text-muted">{v.days.length} days</span>
@@ -456,7 +467,7 @@ export function TripView({
 
       <SavingsPanel trip={trip} version={vk} readOnly={readOnly} onTrip={setTrip} />
 
-      <details className="group" open={printMode}>
+      <details id="sec-budget" className="jump group" open={printMode}>
         <summary className="section-title cursor-pointer list-none">
           Full cost breakdown <span className="text-sm font-normal text-muted group-open:hidden">▸ show</span>
         </summary>

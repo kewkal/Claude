@@ -161,10 +161,10 @@ export function DayCard({
         </div>
         <div className="min-w-0 flex-1">
           <h3 className="font-bold leading-tight">{fmtDayShort(day.date)}</h3>
-          <p className={`truncate text-sm font-semibold ${vibe.length ? "text-accent" : "text-muted"}`}>
+          <p className={`text-sm font-semibold leading-snug ${vibe.length ? "text-accent" : "text-muted"}`}>
             {vibe.length ? `${vibe.map((s) => STYLE_META[s].emoji).join("")} ${vibeLabel(vibe)}` : flat.length ? "Mixed day" : index === 0 ? "✈️ Travel day" : "Free day"}
           </p>
-          <p className="truncate text-xs text-muted">
+          <p className={`text-xs text-muted ${open ? "" : "truncate"}`}>
             {flat.length ? `${flat.length} stop${flat.length > 1 ? "s" : ""}` : "No stops"}
             {travelMin > 0 && ` · ~${travelMin} min travel`}
 
@@ -272,7 +272,7 @@ export function DayCard({
                           </span>
                           <div className="pb-6">
                             <div className="flex items-start justify-between gap-2">
-                              <button type="button" className="text-left text-[1.02rem] font-semibold leading-snug hover:underline disabled:no-underline" onClick={() => onOpenPlace(p)} disabled={readOnly}>
+                              <button type="button" className="tap text-left text-[1.02rem] font-semibold leading-snug hover:underline disabled:no-underline" onClick={() => onOpenPlace(p)} disabled={readOnly}>
                                 {p.name}
                               </button>
                               <PriceChip p={p} mine={ds.userPrices?.[p.ref]} found={ds.priceCheck?.activities.find((a) => a.ref === p.ref)} readOnly={readOnly} onSet={(usd) => onEdit({ op: "set_price", ref: p.ref, usd })} />
