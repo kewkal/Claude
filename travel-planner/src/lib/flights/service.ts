@@ -38,6 +38,27 @@ export async function resolvePlace(input: string): Promise<{ id: string; label: 
   throw badInput(`Couldn't find an airport for "${raw}". Try the 3-letter code.`);
 }
 
+/**
+ * Airport codes near a typed place, nearest first (from Google Flights autocomplete, cached 30 days).
+ * Used when a place has no flights of its own, e.g. "Nusa Penida" -> ["DPS", ...].
+ */
+export async function placeAirports(input: string, max = 3): Promise<string[]> {
+  const raw = input.trim();
+  const upper = raw.toUpperCase().replace(/\s*,\s*/g, ",");
+  if (AIRPORT_RE.test(upper)) return upper.split(",");
+  if (raw.length < 2 || KGMID_RE.test(raw)) return [];
+  const local = airportsForCity(raw);
+  if (local) return local.split(",");
+  const { data } = await serpSearch<{ suggestions?: Record<string, unknown>[] }>("google_flights_autocomplete", { q: raw, hl: "en", gl: "us" });
+  const codes: string[] = [];
+  for (const s of (data.suggestions ?? []) as { id?: string; airports?: { id?: string }[] }[]) {
+    if (s.id && /^[A-Z]{3}$/.test(s.id)) codes.push(s.id);
+    for (const a of s.airports ?? []) if (a.id && /^[A-Z]{3}$/.test(a.id)) codes.push(a.id);
+    if (codes.length) break; // the best-matching suggestion that has airports
+  }
+  return [...new Set(codes)].slice(0, max);
+}
+
 function validate(input: FlightSearchInput) {
   const t = input.travelers;
   if (!t || t.adults < 1) throw badInput("At least one adult is required.");
