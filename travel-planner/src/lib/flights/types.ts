@@ -99,6 +99,14 @@ export interface FlightOption {
   typeLabel?: string;
   extensions: string[];
   best: boolean;
+  /** Set when this option is a 2-ticket route through a hub (built by the route finder, not Google). */
+  split?: {
+    hub: string;
+    returnChecked: boolean;
+    warnings: string[];
+    links: { positioning: string | null; longHaul: string | null };
+    savingsUsd: number | null;
+  };
 }
 
 export interface PriceInsights {

@@ -1,0 +1,37 @@
+{
+ "search_metadata": {
+  "id": "fixture-google_flights_return_EWR_m04llb",
+  "status": "Success",
+  "google_flights_url": "https://www.google.com/travel/flights?fixture=LIS-EWR"
+ },
+ "best_flights": [
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Humberto Delgado Airport",
+      "id": "LIS",
+      "time": "2026-11-17 11:00"
+     },
+     "arrival_airport": {
+      "name": "Newark Liberty International Airport",
+      "id": "EWR",
+      "time": "2026-11-17 14:00"
+     },
+     "duration": 540,
+     "airline": "TAP Air Portugal",
+     "flight_number": "TP 201",
+     "travel_class": "Economy",
+     "extensions": [
+      "Average legroom (30 in)"
+     ]
+    }
+   ],
+   "total_duration": 540,
+   "price": 660,
+   "type": "Round trip",
+   "booking_token": "FIX_BK_LH"
+  }
+ ],
+ "other_flights": []
+}

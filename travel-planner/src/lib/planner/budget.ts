@@ -187,8 +187,10 @@ export function computeCosts(
       label: "Flights",
       amount: f.item.priceTotal,
       basis: "sourced",
-      note: `${f.item.airlines.join(" + ")}, round trip for all travelers (Google Flights)`,
-      sourceUrl: ds.flights?.googleFlightsUrl,
+      note: f.item.split
+        ? `${f.item.airlines.join(" + ")}: 2 separate tickets via ${f.item.split.hub}, round trip for all travelers (Google Flights prices for each ticket)${f.item.split.returnChecked ? "" : "; return connection not checked"}`
+        : `${f.item.airlines.join(" + ")}, round trip for all travelers (Google Flights)`,
+      sourceUrl: f.item.split?.links.longHaul ?? ds.flights?.googleFlightsUrl,
     });
   } else {
     lines.push({ key: "flights", label: "Flights", amount: 0, basis: "calculated", note: "No flight with a price was found — not included" });

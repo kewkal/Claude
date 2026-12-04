@@ -27,9 +27,23 @@ export function fixtureName(engine: string, params: SerpParams): string {
   return engine;
 }
 
+/** Flights only: a route-specific fixture ("google_flights_IAH_EWR"), tried before the generic one. */
+function routeFixtureName(engine: string, params: SerpParams): string | null {
+  if (engine !== "google_flights" || params.booking_token) return null;
+  // First airport of a list ("IAH,HOU" -> "IAH"); Google place ids become "m04llb".
+  const key = (v: unknown) => {
+    const first = String(v ?? "").split(",")[0].trim();
+    return /^[A-Za-z]{3}$/.test(first) ? first.toUpperCase() : first.replace(/[^A-Za-z0-9]/g, "").toLowerCase();
+  };
+  const dep = key(params.departure_id);
+  const arr = key(params.arrival_id);
+  return dep && arr ? `${fixtureName(engine, params)}_${dep}_${arr}` : null;
+}
+
 export async function loadFixture(engine: string, params: SerpParams): Promise<unknown> {
   const dir = path.join(process.cwd(), "fixtures", "serpapi");
-  const names = [fixtureName(engine, params), engine];
+  const route = routeFixtureName(engine, params);
+  const names = [...(route ? [route] : []), fixtureName(engine, params), engine];
   for (const name of names) {
     try {
       return JSON.parse(await readFile(path.join(dir, `${name}.json`), "utf8"));
