@@ -54,6 +54,7 @@ export function StayHint({ destination, currentDays, onUse }: { destination: str
           {a.why}
         </p>
       )}
+      {a.method === "counted" && <p className="mt-0.5 text-xs text-muted">Counted from the trip lengths mentioned in {a.sources.length} posts (a rough guide).</p>}
       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
         {a.crossChecked ? <span className="chip bg-ok-soft text-ok">✓ Cross-checked · {a.domains.length} sites</span> : <span className="chip bg-warn-soft text-warn">Single source</span>}
         {a.sources.map((s) => (

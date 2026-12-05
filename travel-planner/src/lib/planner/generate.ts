@@ -120,7 +120,7 @@ For each date, write how the day will feel and flow. Use only the stops listed f
 ${lines.join("\n")}`,
     schema: DESCRIBE_SCHEMA,
     note: `describe-days:${key}:${ds.destination}`,
-    maxTokens: 8000,
+    maxTokens: 16000,
     fixture: () => ({ days: v.days.map((d) => ({ date: d.date, story: `A fixture description of ${d.date}: unhurried morning, lively evening.` })) }),
   });
   const byDate = new Map(data.days.map((d) => [d.date, cleanStory(d.story)]));

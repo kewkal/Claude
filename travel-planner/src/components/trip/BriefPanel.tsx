@@ -143,6 +143,7 @@ export function BriefPanel({ trip, version, readOnly, onTrip }: { trip: TripReco
                       {brief.stay.why}
                     </p>
                   )}
+                  {brief.stay.method === "counted" && <p className="mt-1 text-xs text-muted">Counted from the trip lengths mentioned in {brief.stay.sources.length} posts (a rough guide).</p>}
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     <Checked on={brief.stay.crossChecked} n={brief.stay.domains.length} />
                     <Sources ids={brief.stay.sourceIds} byId={stayById} />

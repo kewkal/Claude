@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { computeHeadsUp, timeShiftHours } from "@/lib/advice/checks";
 import { detectCountry, parseStateDept, stateDeptUrl } from "@/lib/advice/entry";
 import { buildBrief, stayAdvice } from "@/lib/advice/service";
-import { dayNumbers, validateAreas, validateStay } from "@/lib/advice/verify";
+import { countStay, dayNumbers, resolveStay, validateAreas } from "@/lib/advice/verify";
 import { buildDataset } from "@/lib/planner/dataset";
 import { generatePlan } from "@/lib/planner/generate";
 import { createTrip } from "@/lib/planner/trips";
@@ -36,12 +36,45 @@ describe("trip-length advice (pure)", () => {
     expect(dayNumbers("costs $40 and 3 hours")).toEqual([]);
   });
 
-  it("keeps a range only when cited sources state both ends", () => {
+  it("snaps Claude's range to day counts the sources actually state", () => {
     const sources = [src("S1", "reddit.com", "4 days is the sweet spot"), src("S2", "tripadvisor.com", "we did 4-5 days"), src("S3", "reddit.com", "great food")];
-    const ok = validateStay({ minDays: 4, maxDays: 5, why: "Covers the sights.", sourceIds: ["S1", "S2", "S3"] }, sources, "Lisbon", "now");
-    expect(ok).toMatchObject({ minDays: 4, maxDays: 5, crossChecked: true, sourceIds: ["S1", "S2"] });
-    expect(validateStay({ minDays: 4, maxDays: 7, why: "x", sourceIds: ["S1", "S2"] }, sources, "Lisbon", "now")).toBeNull(); // nobody said 7
-    expect(validateStay({ minDays: 4, maxDays: 5, why: "x", sourceIds: ["S9"] }, sources, "Lisbon", "now")).toBeNull();
+    const ok = resolveStay({ found: true, minDays: 4, maxDays: 5, why: "Covers the sights.", sourceIds: ["S1", "S2", "S3"] }, sources, "Lisbon", "now");
+    expect(ok).toMatchObject({ minDays: 4, maxDays: 5, crossChecked: true, sourceIds: ["S1", "S2"], method: "ai" });
+    // Nobody said 7: the top end snaps to the nearest stated number instead of dropping the answer.
+    expect(resolveStay({ found: true, minDays: 4, maxDays: 7, why: "x", sourceIds: ["S1", "S2"] }, sources, "Lisbon", "now")).toMatchObject({ minDays: 4, maxDays: 5 });
+    // Cited a source that doesn't exist: fall back to the numbers in the real sources.
+    expect(resolveStay({ found: true, minDays: 4, maxDays: 5, why: "x", sourceIds: ["S9"] }, sources, "Lisbon", "now")).toMatchObject({ minDays: 4, maxDays: 5 });
+    expect(resolveStay({ found: false, minDays: 0, maxDays: 0, why: "", sourceIds: [] }, sources, "Lisbon", "now")).toBeNull();
+    expect(resolveStay({ found: true, minDays: 4, maxDays: 5, why: "x", sourceIds: ["S3"] }, [sources[2]], "Lisbon", "now")).toBeNull(); // no source states any length
+  });
+
+  it("answers for Peru from the real search results, with or without Claude", () => {
+    // Titles and snippets as Google returned them for "site:reddit.com how many days in peru is enough".
+    const real: [string, string][] = [
+      ["How long for a trip to Peru ? : r/travel", "i am hesitating between staying two weeks or theee weeks. Whats ..."],
+      ["Is a week enough time for Peru? : r/travel", "Yes, you should do a minimum 3 days in Cusco with a day trip to one of the smaller towns while acclimatizing. One week is def not enough to see ..."],
+      ["Going to Peru. How long should I stay in Lima? : r/GoingToPeru", "The main purpose is to visit Machu Picchu So we will be starting in Cusco."],
+      ["How long to stay in Peru : r/travel", "Three full days should be enough. I'd say stay for at least 5 days, but it can easily be a whole week if you're into hiking."],
+      ["14 Days in Peru - Long Trip Report : r/travel", "14-day trip to Peru (May). 2.5 days in Cusco exploring the city and acclimatizing to altitude."],
+      ["Title: DC resident planning Peru trip - is 7 days enough for Machu Picchu?", "I've got about 7 days total."],
+      ["Is Peru in 5 days feasible? : r/travel", "You only have 5 days, you should probably focus on Cusco and Machu Picchu."],
+      ["10 days in Peru, anywhere I should go other than Cusco and Lima? : r/travel", "Going to Peru for 10 nights next month and was thinking of doing 4 nights in Lima and 6 nights in Cusco"],
+      ["Planning on spending 8-9 days in Peru - next year. Will this itinerary work out?", "will only have about 7-9 days to spend."],
+      ["2 weeks in Peru - thoughts on my itinerary? : r/solotravel", "I (28F) will be travelling to southern Peru mid- to late-May of this year."],
+    ];
+    const sources = real.map(([title, snippet], i): TipSource => ({ id: `S${i + 1}`, kind: "reddit", title, url: `https://www.reddit.com/${i}`, domain: "reddit.com", snippet }));
+    expect(dayNumbers("2.5 days in Cusco")).toEqual([]); // not "5 days"
+    expect(dayNumbers("it can easily be a whole week")).toEqual([7]);
+
+    // Claude says 2-3 weeks; "three weeks" is misspelled in the post, so 21 snaps to the nearest stated length.
+    const ai = resolveStay({ found: true, minDays: 14, maxDays: 21, why: "Enough for Cusco, Machu Picchu and Lima.", sourceIds: ["S1", "S5", "S10"] }, sources, "Peru", "now");
+    expect(ai).toMatchObject({ minDays: 14, maxDays: 14, method: "ai" });
+
+    // Without Claude: the middle of the lengths in the post titles.
+    const counted = countStay(sources, "Peru", "now");
+    expect(counted).toMatchObject({ minDays: 7, maxDays: 10, method: "counted" });
+    expect(counted!.sourceIds.length).toBeGreaterThan(2);
+    expect(countStay([sources[2]], "Peru", "now")).toBeNull(); // one post with no numbers
   });
 
   it("keeps an area only when a cited source names it", () => {

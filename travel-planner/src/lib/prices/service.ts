@@ -114,7 +114,7 @@ const WEB_SCHEMA = {
         required: ["ref", "amount", "free", "quote"],
         properties: {
           ref: { type: "string" },
-          amount: { type: ["number", "null"], description: "Standard adult admission/ticket price as a plain number, in the page's currency. null if the lines don't state one." },
+          amount: { type: "number", description: "Standard adult admission/ticket price as a plain number, in the page's currency. 0 if the lines don't state one." },
           free: { type: "boolean", description: "true only if the lines say general admission is free" },
           quote: { type: "string", description: "The exact line (copied character for character) that states the price." },
         },
@@ -136,7 +136,7 @@ const PICKS_SCHEMA = {
         required: ["name", "ref", "why", "sourceIds"],
         properties: {
           name: { type: "string", description: "The place or activity name exactly as the sources write it." },
-          ref: { type: ["string", "null"], description: "Matching ref from TRIP PLACES, or null if none matches." },
+          ref: { type: "string", description: "Matching ref from TRIP PLACES, or an empty string if none matches." },
           why: { type: "string", description: "One short sentence on why people recommend it, from the snippets. No prices or ratings." },
           sourceIds: { type: "array", items: { type: "string" } },
         },
@@ -236,17 +236,17 @@ export async function runPriceCheck(trip: TripRecord): Promise<TripRecord> {
   const placeList = ds.places.filter((p) => p.category !== "events").map((p) => ({ ref: p.ref, name: p.name }));
   const [web, picks] = await Promise.all([
     readable.length
-      ? claudeJson<{ items: { ref: string; amount: number | null; free: boolean; quote: string }[] }>({
-          system: `You read admission/ticket prices off lines copied from attraction websites. Only report a price a line states outright. Copy the line exactly as "quote". Use the standard adult price. If no line states it, return amount null.`,
+      ? claudeJson<{ items: { ref: string; amount: number; free: boolean; quote: string }[] }>({
+          system: `You read admission/ticket prices off lines copied from attraction websites. Only report a price a line states outright. Copy the line exactly as "quote". Use the standard adult price. If no line states it, return amount 0.`,
           user: readable.map((r) => `REF ${r.w.ref} | ${r.w.name} | ${r.w.url}\n${priceLines(r.page!.markdown)}`).join("\n\n"),
           schema: WEB_SCHEMA,
           note: `price-check-web:${ds.destination}`,
-          maxTokens: 6000,
+          maxTokens: 16000,
           fixture: () => ({
             items: readable.map((r) => {
               const line = priceLines(r.page!.markdown).split("\n")[0] ?? "";
               const m = parseMoney(line);
-              return { ref: r.w.ref, amount: m?.amount ?? null, free: false, quote: line };
+              return { ref: r.w.ref, amount: m?.amount ?? 0, free: false, quote: line };
             }),
           }),
         }).then((r) => r.data.items)
@@ -263,12 +263,12 @@ ${placeList.map((p) => `${p.ref} | ${p.name}`).join("\n")}`,
           user: `Trip styles: ${trip.inputs.styles.join(", ") || "any"}. List up to 10 recommended places/activities in ${ds.destination} that fit these styles, most-recommended first.`,
           schema: PICKS_SCHEMA,
           note: `price-check-picks:${ds.destination}`,
-          maxTokens: 8000,
+          maxTokens: 16000,
           fixture: () => ({
             picks: [
-              { name: "Sample Castle Viewpoint", ref: placeList.find((p) => p.name === "Sample Castle Viewpoint")?.ref ?? null, why: "Travelers say go at opening to beat the crowds.", sourceIds: ["S1", "S3"] },
-              { name: "Sample Hidden Courtyard", ref: null, why: "A quiet spot locals point visitors to.", sourceIds: ["S1"] },
-              { name: "Made Up Place Nobody Mentions", ref: null, why: "Should be dropped.", sourceIds: ["S1"] },
+              { name: "Sample Castle Viewpoint", ref: placeList.find((p) => p.name === "Sample Castle Viewpoint")?.ref ?? "", why: "Travelers say go at opening to beat the crowds.", sourceIds: ["S1", "S3"] },
+              { name: "Sample Hidden Courtyard", ref: "", why: "A quiet spot locals point visitors to.", sourceIds: ["S1"] },
+              { name: "Made Up Place Nobody Mentions", ref: "", why: "Should be dropped.", sourceIds: ["S1"] },
             ],
           }),
         }).then((r) => validatePicks(r.data.picks, sources, placeList))
@@ -276,7 +276,9 @@ ${placeList.map((p) => `${p.ref} | ${p.name}`).join("\n")}`,
   ]);
 
   for (const r of readable) {
-    const claim = web.find((x) => x.ref === r.w.ref);
+    const found = web.find((x) => x.ref === r.w.ref);
+    // 0 means "not stated" (a free place is flagged by `free`, not by a zero price).
+    const claim = found ? { ...found, amount: found.free || found.amount > 0 ? found.amount : null } : undefined;
     const verified = claim ? verifyWebsitePrice(claim, r.page!.markdown) : null;
     const usd = verified ? await toUsd(verified) : null;
     if (verified && usd) activities.push({ ref: r.w.ref, name: r.w.name, usd: usd.usd, display: claim!.free ? "Free" : fmtMoney(verified), source: "website", url: r.w.url, quote: claim!.quote.slice(0, 240), fx: usd.fx, fetchedAt: r.page!.fetchedAt });
