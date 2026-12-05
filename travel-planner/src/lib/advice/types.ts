@@ -12,6 +12,8 @@ export interface StayAdvice {
   domains: string[];
   crossChecked: boolean;
   sources: TipSource[];
+  /** "ai": Claude read the posts and the range was snapped to numbers they state. "counted": no AI, the middle of the lengths mentioned. */
+  method?: "ai" | "counted";
   fetchedAt: string;
 }
 

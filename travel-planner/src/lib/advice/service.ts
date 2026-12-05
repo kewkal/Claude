@@ -10,7 +10,7 @@ import { serpSearch } from "@/lib/serpapi/client";
 import { getSettings } from "@/lib/settings";
 import { detectCountry, parseStateDept, stateDeptUrl } from "./entry";
 import type { StayAdvice, TripBrief } from "./types";
-import { validateAreas, validateStay, type RawArea, type RawStay } from "./verify";
+import { countStay, resolveStay, validateAreas, type RawArea, type RawStay } from "./verify";
 
 const TTL_30_DAYS = 30 * 24 * 60 * 60;
 const g = (q: string) => ({ engine: "google", params: { q, hl: "en", gl: "us", num: "10" } });
@@ -19,17 +19,18 @@ const stayQuery = (d: string) => g(`site:reddit.com how many days in ${d} is eno
 const transferQuery = (d: string) => g(`${d} airport to city best way cost taxi bus site:reddit.com OR site:tripadvisor.com`);
 const areaQuery = (d: string) => g(`site:reddit.com where to stay in ${d} best area`);
 
-const STAY_PROPS = {
-  minDays: { type: "integer", description: "Low end of the trip length travelers recommend, in days. Must be a number a cited source states." },
-  maxDays: { type: "integer", description: "High end, in days. Must be a number a cited source states." },
-  why: { type: "string", description: "One sentence on what that length lets you do, from the snippets. No prices." },
-  sourceIds: { type: "array", items: { type: "string" } },
-};
+// Flat on purpose: structured outputs want plain types, so "no answer" is a boolean, not a nullable object.
 const STAY_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["stay"],
-  properties: { stay: { type: ["object", "null"], additionalProperties: false, required: ["minDays", "maxDays", "why", "sourceIds"], properties: STAY_PROPS } },
+  required: ["found", "minDays", "maxDays", "why", "sourceIds"],
+  properties: {
+    found: { type: "boolean", description: "false only if none of the results say how long to stay" },
+    minDays: { type: "integer", description: "Low end of the trip length travelers recommend, in days (0 if not found). Convert weeks to days." },
+    maxDays: { type: "integer", description: "High end, in days (0 if not found)." },
+    why: { type: "string", description: "One sentence on what that length lets you do, from the snippets. No prices." },
+    sourceIds: { type: "array", items: { type: "string" }, description: "Every source id that states a trip length you used." },
+  },
 };
 
 const list = (sources: TipSource[]) => sources.map((s) => `${s.id} | ${s.domain} | ${s.title}\n   ${s.snippet}`).join("\n");
@@ -43,36 +44,49 @@ async function search(q: ReturnType<typeof g>): Promise<{ data: Record<string, u
   }
 }
 
-/** How long travelers say to stay somewhere. 1 search (cached 30 days) + 1 small Claude call; the answer is cached 30 days too. */
+/**
+ * How long travelers say to stay somewhere. 1 search (cached 30 days) + 1 small Claude call.
+ * If Claude can't be used or gives nothing usable, falls back to counting the lengths the posts
+ * mention, so a destination people talk about always gets an answer. Answers are cached 30 days;
+ * "nothing found" is never cached.
+ */
 export async function stayAdvice(destination: string): Promise<{ advice: StayAdvice | null; cached: boolean; searchesUsed: number }> {
   const dest = destination.trim();
   if (dest.length < 2) throw badInput("Enter a destination first.");
-  const key = `advice:stay:${dest.toLowerCase()}`;
+  const key = `advice:stay:v2:${dest.toLowerCase()}`;
   const db = getDb();
   const hit = await db.cacheGet(key);
-  if (hit && Date.parse(hit.expires_at) > Date.now()) return { advice: (hit.response as { advice: StayAdvice | null }).advice ?? null, cached: true, searchesUsed: 0 };
+  const saved = hit && Date.parse(hit.expires_at) > Date.now() ? (hit.response as { advice?: StayAdvice | null }).advice : null;
+  if (saved) return { advice: saved, cached: true, searchesUsed: 0 };
 
   const res = await search(stayQuery(dest));
   const sources = res ? buildSources([res.data], null, 10) : [];
   const fetchedAt = new Date().toISOString();
   let advice: StayAdvice | null = null;
   if (sources.length) {
-    const { data } = await claudeJson<{ stay: RawStay | null }>({
-      system: `You read search results about how long to spend in a destination. Use ONLY these results; no outside knowledge. Report the range most travelers recommend for a trip to ${dest} as the user typed it (a city, an island, or a whole country); ignore numbers that are about a different place or only one part of it. Both ends of the range must be numbers a cited source states. If the results don't say, return null.\n\nSOURCES\n${list(sources)}`,
-      user: `How many days do travelers recommend for ${dest}?`,
-      schema: STAY_SCHEMA,
-      note: `stay-advice:${dest}`,
-      maxTokens: 4000,
-      fixture: () => ({ stay: { minDays: 4, maxDays: 5, why: "Enough for the main sights plus a day trip.", sourceIds: ["S1", "S2"] } }),
-    });
-    advice = validateStay(data.stay, sources, dest, fetchedAt);
+    try {
+      const { data } = await claudeJson<RawStay>({
+        system: `You read search results about how long to spend in a destination. Use ONLY these results; no outside knowledge. Report the range most travelers recommend for a trip to ${dest} as the user typed it (a city, an island, or a whole country). Prefer numbers about the whole trip over numbers about one stop within it. Use day counts the results state (convert weeks to days). Set found to false only if no result gives any trip length.\n\nSOURCES\n${list(sources)}`,
+        user: `How many days do travelers recommend for ${dest}?`,
+        schema: STAY_SCHEMA,
+        note: `stay-advice:${dest}`,
+        maxTokens: 16000,
+        fixture: () => ({ found: true, minDays: 4, maxDays: 5, why: "Enough for the main sights plus a day trip.", sourceIds: ["S1", "S2"] }),
+      });
+      advice = resolveStay(data, sources, dest, fetchedAt);
+    } catch (e) {
+      // Needing your OK to go over budget is yours to answer; anything else falls back to counting.
+      if ((e as { code?: string }).code === "CLAUDE_BUDGET_CONFIRM") throw e;
+      console.error("[advice] Claude couldn't answer the stay question; counting instead:", (e as Error).message);
+    }
+    advice ??= countStay(sources, dest, fetchedAt);
   }
-  // The cache column can't hold null, so the answer is wrapped. "No clear answer" is only remembered for a day.
-  // Saving is best-effort: a cache problem must never hide the answer.
-  const ttlMs = (advice ? TTL_30_DAYS : 24 * 60 * 60) * 1000;
-  await db
-    .cachePut({ key, engine: "advice", params: { destination: dest }, response: { advice }, fetched_at: fetchedAt, expires_at: new Date(Date.now() + ttlMs).toISOString() })
-    .catch((e) => console.error("[advice] couldn't cache stay advice", e));
+  if (advice) {
+    // Saving is best-effort: a cache problem must never hide the answer.
+    await db
+      .cachePut({ key, engine: "advice", params: { destination: dest }, response: { advice }, fetched_at: fetchedAt, expires_at: new Date(Date.now() + TTL_30_DAYS * 1000).toISOString() })
+      .catch((e) => console.error("[advice] couldn't cache stay advice", e));
+  }
   return { advice, cached: false, searchesUsed: res && !res.cached ? 1 : 0 };
 }
 
@@ -137,7 +151,7 @@ ${list(sources)}`,
       user: `Airport transfers and where to stay for ${ds.destination}.`,
       schema: BRIEF_SCHEMA,
       note: `trip-brief:${ds.destination}`,
-      maxTokens: 6000,
+      maxTokens: 16000,
       fixture: () => ({
         transfers: [
           { text: "Take the metro from the airport; travelers say it's about $2 and a taxi is about $20.", sourceIds: ["S1", "S2"] },
