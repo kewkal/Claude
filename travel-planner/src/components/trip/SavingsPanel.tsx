@@ -113,7 +113,8 @@ export function SavingsPanel({ trip, version, readOnly, onTrip }: { trip: TripRe
             </div>
           ))}
           <div className="px-4 py-3 text-xs text-muted">
-            Tips written by AI from the linked sources only. &quot;Cross-checked&quot; means 2+ different websites say it; prices are kept only when a cited source states them. Fetched {fmtTimestamp(savings.fetchedAt)}.{" "}
+            Tips written by AI from the linked sources only. &quot;Cross-checked&quot; means 2+ different websites say it; prices are kept only when a cited source states them. Fetched {fmtTimestamp(savings.fetchedAt)}
+            {savings.commentsRead ? `, including ${savings.commentsRead} Reddit comments` : ""}.{" "}
             <button type="button" className="font-semibold text-accent" onClick={() => setShowSources((s) => !s)}>
               {showSources ? "Hide" : "Show"} all {savings.sources.length} sources
             </button>

@@ -50,6 +50,8 @@ export interface TripBrief {
   notes: string[];
   searchesUsed: number;
   pagesRead: number;
+  /** Reddit comments read through Arctic Shift (free). */
+  commentsRead?: number;
   fetchedAt: string;
 }
 

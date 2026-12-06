@@ -64,6 +64,8 @@ export interface PriceCheck {
   sources: TipSource[];
   searchesUsed: number;
   pagesRead: number;
+  /** Reddit comments read through Arctic Shift (free). */
+  commentsRead?: number;
   /** Things that couldn't be checked (missing key, quota, a site that blocked us). */
   notes: string[];
   fetchedAt: string;

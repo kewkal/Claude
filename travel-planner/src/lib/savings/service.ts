@@ -2,6 +2,8 @@ import "server-only";
 import { claudeJson } from "@/lib/claude";
 import { fmtDate } from "@/lib/format";
 import type { TripRecord } from "@/lib/planner/types";
+import { withRedditComments } from "@/lib/reddit/arctic";
+import { sourceLines } from "@/lib/reddit/comments";
 import { serpSearch } from "@/lib/serpapi/client";
 import { getDb } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
@@ -49,11 +51,11 @@ export async function generateSavingsTips(trip: TripRecord): Promise<TripRecord>
   const results = await Promise.all(queries.map((q) => serpSearch(q.engine, q.params, { ttlSeconds: TTL_30_DAYS })));
   const google = results.filter((_, i) => queries[i].engine === "google").map((r) => r.data as Record<string, unknown>);
   const yt = results.find((_, i) => queries[i].engine === "youtube")?.data as Record<string, unknown> | undefined;
-  const sources = buildSources(google, yt ?? null);
+  const { sources, commentsRead } = await withRedditComments(buildSources(google, yt ?? null), { maxThreads: 3, perThread: 5 });
 
   let tips: SavingsTips["web"] = [];
   if (sources.length) {
-    const list = sources.map((s) => `${s.id} | ${s.domain} | ${s.title}${s.date ? ` | ${s.date}` : ""}\n   ${s.snippet}`).join("\n");
+    const list = sourceLines(sources);
     const { data } = await claudeJson<{ tips: RawTip[] }>({
       system: `You extract money-saving travel tips from search results. The app shows only tips that trace back to these sources.
 
@@ -89,6 +91,7 @@ Give up to 12 tips for saving money on flights, hotels, food, and getting around
     queries: queries.map((q) => q.params.q ?? q.params.search_query),
     fetchedAt: results.map((r) => r.fetchedAt).sort()[0] ?? new Date().toISOString(),
     removed: sources.filter((s) => !cited.has(s.id)).length,
+    commentsRead,
   };
   const plan = { ...trip.plan, savings };
   return (await getDb().updateTrip(trip.id, { plan })) as unknown as TripRecord;
