@@ -119,7 +119,7 @@ export function BriefPanel({ trip, version, readOnly, onTrip }: { trip: TripReco
           <button type="button" className="btn w-full" onClick={run} disabled={busy}>
             {busy ? "Reading Reddit, forums & official pages…" : "🧠 Fill in the blanks"}
           </button>
-          <p className="text-center text-xs text-muted">About 3 searches + 2 small Claude calls + 1 page read. Saved with the trip.</p>
+          <p className="text-center text-xs text-muted">About 3 searches + 2 small Claude calls + 1 page read. Reddit comments are read for free. Saved with the trip.</p>
         </div>
       )}
 
@@ -253,7 +253,8 @@ export function BriefPanel({ trip, version, readOnly, onTrip }: { trip: TripReco
               <p key={n}>{n}</p>
             ))}
             <p>
-              Checked {fmtTimestamp(brief.fetchedAt)} · {brief.searchesUsed} search{brief.searchesUsed === 1 ? "" : "es"}, {brief.pagesRead} page read{brief.pagesRead === 1 ? "" : "s"}. Advice is kept only when a linked source says it.
+              Checked {fmtTimestamp(brief.fetchedAt)} · {brief.searchesUsed} search{brief.searchesUsed === 1 ? "" : "es"}, {brief.pagesRead} page read{brief.pagesRead === 1 ? "" : "s"}
+              {brief.commentsRead ? `, ${brief.commentsRead} Reddit comments read (free)` : ""}. Advice is kept only when a linked source says it.
             </p>
             {!readOnly && (
               <button type="button" className="font-semibold text-accent" onClick={run} disabled={busy}>

@@ -20,6 +20,9 @@ export interface TipSource {
   domain: string;
   snippet: string;
   date?: string;
+  /** Reddit comments (read through Arctic Shift): the thread they belong to and their upvotes. */
+  about?: string;
+  score?: number;
 }
 
 /** A tip Claude wrote from fetched web sources. Cross-checked = 2+ different websites back it (computed server-side). */
@@ -48,6 +51,8 @@ export interface SavingsTips {
   fetchedAt: string;
   /** Sources fetched but not cited by any kept tip are still listed for transparency. */
   removed: number;
+  /** Reddit comments read through Arctic Shift (free). */
+  commentsRead?: number;
 }
 
 export function sourceKind(domain: string): SourceKind {

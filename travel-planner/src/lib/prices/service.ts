@@ -8,6 +8,8 @@ import { recomputeVersion } from "@/lib/planner/generate";
 import { findRef, VERSION_KEYS, type RefPlace, type TripPlan, type TripRecord, type TripStyle } from "@/lib/planner/types";
 import type { SerpParams } from "@/lib/serpapi/cache-key";
 import { countUncached, serpSearch } from "@/lib/serpapi/client";
+import { withRedditComments } from "@/lib/reddit/arctic";
+import { sourceLines } from "@/lib/reddit/comments";
 import { buildSources } from "@/lib/savings/verify";
 import { getSettings } from "@/lib/settings";
 import { fmtMoney, parseHotelOffers, parseMoney, parseTripadvisorPrice, priceLines, verifyWebsitePrice } from "./extract";
@@ -232,7 +234,7 @@ export async function runPriceCheck(trip: TripRecord): Promise<TripRecord> {
   if (!plan.firecrawlConfigured) notes.push("Add FIRECRAWL_API_KEY in Vercel to also read prices from attraction websites (free tier: 1,000 pages/month).");
 
   // 5) Claude, two small calls in parallel: read prices off the page lines, and pick out recommended places.
-  const sources = buildSources(picksRes.filter((r) => r).map((r) => r!.data as Record<string, unknown>), null, 10);
+  const { sources, commentsRead } = await withRedditComments(buildSources(picksRes.filter((r) => r).map((r) => r!.data as Record<string, unknown>), null, 10), { maxThreads: 3, perThread: 5 });
   const placeList = ds.places.filter((p) => p.category !== "events").map((p) => ({ ref: p.ref, name: p.name }));
   const [web, picks] = await Promise.all([
     readable.length
@@ -256,7 +258,7 @@ export async function runPriceCheck(trip: TripRecord): Promise<TripRecord> {
           system: `You list places and activities that travelers on Reddit and Tripadvisor forums recommend, using ONLY these search results. Do not use outside knowledge. Name each place exactly as the sources write it, cite every source id that names it, and match it to a TRIP PLACES ref only when it is clearly the same place.
 
 SOURCES
-${sources.map((s) => `${s.id} | ${s.domain} | ${s.title}\n   ${s.snippet}`).join("\n")}
+${sourceLines(sources)}
 
 TRIP PLACES
 ${placeList.map((p) => `${p.ref} | ${p.name}`).join("\n")}`,
@@ -292,7 +294,7 @@ ${placeList.map((p) => `${p.ref} | ${p.name}`).join("\n")}`,
     notFound.push({ ref: p.ref, name: p.name, reason: p.tripadvisorId || p.website ? "skipped to stay within this check's search limit" : "no Tripadvisor listing or website to check" });
   }
 
-  const check: PriceCheck = { hotels, activities, notFound, picks, sources, searchesUsed, pagesRead, notes, fetchedAt: new Date().toISOString() };
+  const check: PriceCheck = { hotels, activities, notFound, picks, sources, searchesUsed, pagesRead, commentsRead, notes, fetchedAt: new Date().toISOString() };
   const dataset = { ...ds, priceCheck: check };
   const versions = Object.fromEntries(VERSION_KEYS.map((k) => [k, recomputeVersion(trip.plan.versions[k], dataset, trip.inputs, settings)])) as TripPlan["versions"];
   return (await getDb().updateTrip(trip.id, { dataset, plan: { ...trip.plan, versions } })) as unknown as TripRecord;

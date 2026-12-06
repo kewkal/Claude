@@ -265,7 +265,8 @@ export function PriceCheckPanel({ trip, version, readOnly, onTrip, onFilled }: {
               <p key={n}>{n}</p>
             ))}
             <p>
-              Checked {fmtTimestamp(pc.fetchedAt)} · {pc.searchesUsed} search{pc.searchesUsed === 1 ? "" : "es"}, {pc.pagesRead} page read{pc.pagesRead === 1 ? "" : "s"}. Prices are kept only when the source shows them; budget lines updated.
+              Checked {fmtTimestamp(pc.fetchedAt)} · {pc.searchesUsed} search{pc.searchesUsed === 1 ? "" : "es"}, {pc.pagesRead} page read{pc.pagesRead === 1 ? "" : "s"}
+              {pc.commentsRead ? `, ${pc.commentsRead} Reddit comments read (free)` : ""}. Prices are kept only when the source shows them; budget lines updated.
             </p>
             {!readOnly && (
               <button type="button" className="font-semibold text-accent" onClick={run} disabled={busy}>

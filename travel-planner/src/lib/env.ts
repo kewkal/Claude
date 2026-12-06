@@ -43,6 +43,10 @@ export const env = {
   get firecrawlMonthlyPages() {
     return num("FIRECRAWL_MONTHLY_PAGES", 900);
   },
+  /** Read Reddit comments through Arctic Shift (free, no key). On unless ARCTIC_SHIFT=off. */
+  get arcticShift() {
+    return (read("ARCTIC_SHIFT") ?? "on").toLowerCase() !== "off";
+  },
   get supabaseUrl() {
     return read("SUPABASE_URL");
   },

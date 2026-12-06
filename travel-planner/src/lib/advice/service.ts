@@ -4,7 +4,8 @@ import { getDb } from "@/lib/db";
 import { badInput } from "@/lib/errors";
 import type { TripRecord } from "@/lib/planner/types";
 import { firecrawlConfigured, readPage } from "@/lib/prices/firecrawl";
-import type { TipSource } from "@/lib/savings/types";
+import { withRedditComments } from "@/lib/reddit/arctic";
+import { sourceLines } from "@/lib/reddit/comments";
 import { buildSources, validateWebTips, type RawTip } from "@/lib/savings/verify";
 import { serpSearch } from "@/lib/serpapi/client";
 import { getSettings } from "@/lib/settings";
@@ -33,7 +34,7 @@ const STAY_SCHEMA = {
   },
 };
 
-const list = (sources: TipSource[]) => sources.map((s) => `${s.id} | ${s.domain} | ${s.title}\n   ${s.snippet}`).join("\n");
+const list = sourceLines;
 
 async function search(q: ReturnType<typeof g>): Promise<{ data: Record<string, unknown>; cached: boolean } | null> {
   try {
@@ -60,7 +61,8 @@ export async function stayAdvice(destination: string): Promise<{ advice: StayAdv
   if (saved) return { advice: saved, cached: true, searchesUsed: 0 };
 
   const res = await search(stayQuery(dest));
-  const sources = res ? buildSources([res.data], null, 10) : [];
+  // Google finds the threads; Arctic Shift adds their top comments (free), which is where people give actual numbers.
+  const { sources } = await withRedditComments(res ? buildSources([res.data], null, 10) : [], { maxThreads: 4, perThread: 5 });
   const fetchedAt = new Date().toISOString();
   let advice: StayAdvice | null = null;
   if (sources.length) {
@@ -135,7 +137,7 @@ export async function buildBrief(trip: TripRecord): Promise<TripRecord> {
 
   const [stay, transferRes, areaRes] = await Promise.all([stayAdvice(ds.destination), search(transferQuery(ds.destination)), settings.searchSaver ? Promise.resolve(null) : search(areaQuery(ds.destination))]);
   searchesUsed += stay.searchesUsed + [transferRes, areaRes].filter((r) => r && !r.cached).length;
-  const sources = buildSources([transferRes?.data, areaRes?.data].filter(Boolean) as Record<string, unknown>[], null, 8);
+  const { sources, commentsRead } = await withRedditComments(buildSources([transferRes?.data, areaRes?.data].filter(Boolean) as Record<string, unknown>[], null, 8), { maxThreads: 4, perThread: 4 });
 
   let transfers: TripBrief["transfers"] = [];
   let areas: TripBrief["areas"] = [];
@@ -195,6 +197,7 @@ ${list(sources)}`,
     notes,
     searchesUsed,
     pagesRead,
+    commentsRead,
     fetchedAt: new Date().toISOString(),
   };
   return (await getDb().updateTrip(trip.id, { dataset: { ...ds, brief } })) as unknown as TripRecord;
